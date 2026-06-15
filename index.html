@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico Estratégico — Carlos Castelli</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#C9A84C;--gold-lt:#E8C97A;--gold-dim:rgba(201,168,76,0.12);
+  --gold-glow:rgba(201,168,76,0.25);--dark:#060608;--dark2:#0e0e12;
+  --dark3:#16161c;--dark4:#1e1e26;--text:#F0EDE8;--muted:#7a7470;
+  --muted2:#5a5560;--border:rgba(201,168,76,0.18);
+}
+html{font-size:16px}
+body{font-family:'Outfit',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* BG */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-g1{position:absolute;width:70vw;height:60vh;top:-20%;left:-10%;background:radial-gradient(ellipse,rgba(201,168,76,0.05) 0%,transparent 70%);filter:blur(80px);animation:dA 18s ease-in-out infinite}
+.bg-g2{position:absolute;width:50vw;height:70vh;bottom:-30%;right:-15%;background:radial-gradient(ellipse,rgba(201,168,76,0.03) 0%,transparent 70%);filter:blur(80px);animation:dB 22s ease-in-out infinite}
+.bg-grid{position:absolute;bottom:0;left:0;right:0;height:55vh;background-image:linear-gradient(rgba(201,168,76,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(201,168,76,0.04) 1px,transparent 1px);background-size:60px 60px;transform:perspective(600px) rotateX(70deg) translateY(30%);transform-origin:bottom center;mask-image:linear-gradient(to top,rgba(0,0,0,0.3) 0%,transparent 60%)}
+@keyframes dA{0%,100%{transform:translate(0,0)}50%{transform:translate(3%,4%) scale(1.05)}}
+@keyframes dB{0%,100%{transform:translate(0,0)}50%{transform:translate(-4%,-3%) scale(1.08)}}
+
+/* LAYOUT */
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 20px 80px}
+
+/* TOPBAR */
+.topbar{width:100%;max-width:740px;display:flex;align-items:center;justify-content:space-between;padding:32px 0 0;margin-bottom:32px}
+.brand{font-size:11px;letter-spacing:3.5px;text-transform:uppercase;color:var(--gold);font-weight:500;display:flex;align-items:center;gap:10px}
+.brand-icon{width:24px;height:24px;border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;background:var(--gold-dim)}
+.step-badge{background:var(--gold-dim);border:1px solid var(--border);border-radius:99px;padding:4px 12px;color:var(--gold);font-weight:600;font-size:11px;display:none}
+
+/* PROGRESS */
+.prog{width:100%;max-width:740px;margin-bottom:36px;display:none}
+.bar-wrap{height:2px;background:var(--dark3);border-radius:99px;margin-bottom:14px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-lt));border-radius:99px;width:0%;transition:width 0.7s cubic-bezier(.4,0,.2,1);box-shadow:0 0 10px var(--gold-glow)}
+.dots{display:flex;gap:8px}
+.dot{flex:1;height:2px;background:var(--dark4);border-radius:99px;transition:background 0.4s}
+.dot.done{background:var(--gold)}
+.dot.active{background:linear-gradient(90deg,var(--gold),var(--gold-lt));box-shadow:0 0 8px rgba(201,168,76,0.4)}
+.lbls{display:flex;gap:8px;margin-top:7px}
+.lbl{flex:1;font-size:9px;color:var(--muted2);letter-spacing:1.5px;text-transform:uppercase;text-align:center;transition:color 0.3s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbl.active{color:var(--gold)}.lbl.done{color:var(--muted)}
+
+/* CARD */
+.vp{width:100%;max-width:740px;perspective:1400px}
+.card{background:linear-gradient(155deg,rgba(20,20,26,0.98) 0%,rgba(14,14,18,0.99) 100%);border:1px solid var(--border);border-radius:24px;padding:48px 52px;position:relative;box-shadow:0 0 0 1px rgba(201,168,76,0.06),0 30px 80px rgba(0,0,0,0.8)}
+.card::before{content:'';position:absolute;top:0;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,0.5) 50%,transparent)}
+.card.hidden{display:none}
+
+/* CARD ANIMATIONS */
+.card.xf{animation:xf .5s cubic-bezier(.4,0,.6,1) forwards}
+.card.ef{animation:ef .5s cubic-bezier(.2,0,.2,1) forwards}
+.card.xb{animation:xb .5s cubic-bezier(.4,0,.6,1) forwards}
+.card.eb{animation:eb .5s cubic-bezier(.2,0,.2,1) forwards}
+@keyframes xf{0%{opacity:1;transform:rotateY(0) translateX(0) scale(1)}100%{opacity:0;transform:rotateY(-20deg) translateX(-60px) scale(0.93)}}
+@keyframes ef{0%{opacity:0;transform:rotateY(20deg) translateX(60px) scale(0.93)}100%{opacity:1;transform:rotateY(0) translateX(0) scale(1)}}
+@keyframes xb{0%{opacity:1;transform:rotateY(0) translateX(0) scale(1)}100%{opacity:0;transform:rotateY(20deg) translateX(60px) scale(0.93)}}
+@keyframes eb{0%{opacity:0;transform:rotateY(-20deg) translateX(-60px) scale(0.93)}100%{opacity:1;transform:rotateY(0) translateX(0) scale(1)}}
+
+/* EYEBROW */
+.card-eyebrow{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.eyebrow-num{font-family:'Cormorant Garamond',serif;font-size:11px;font-style:italic;color:var(--gold);background:var(--gold-dim);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+.eyebrow-title{font-size:10px;letter-spacing:3.5px;text-transform:uppercase;color:var(--muted)}
+.eyebrow-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+.card-title{font-family:'Cormorant Garamond',serif;font-size:clamp(26px,4.5vw,38px);font-weight:600;line-height:1.15;margin-bottom:10px}
+.card-title em{color:var(--gold);font-style:italic}
+.card-subtitle{font-size:14px;color:var(--muted);line-height:1.75;margin-bottom:40px}
+
+/* QUESTIONS */
+.question{margin-bottom:32px}
+.q-label{font-size:14.5px;font-weight:500;margin-bottom:10px;line-height:1.6;display:flex;gap:10px}
+.q-num{font-family:'Cormorant Garamond',serif;color:var(--gold);font-size:18px;line-height:1.3;min-width:24px;flex-shrink:0}
+.q-hint{font-size:12px;color:var(--muted2);margin-bottom:12px;margin-left:34px;font-style:italic}
+.q-req{color:var(--gold);font-size:12px}
+.q-input{width:100%;background:var(--dark4);border:1px solid rgba(201,168,76,0.15);border-radius:12px;color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;padding:14px 18px;outline:none;transition:border-color .2s,box-shadow .2s;resize:vertical}
+.q-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,0.07)}
+.q-input::placeholder{color:#3a3840}
+textarea.q-input{min-height:96px}
+
+/* OPTIONS */
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;width:0;height:0}
+.opt-label{display:flex;align-items:center;gap:14px;background:var(--dark4);border:1px solid rgba(201,168,76,0.12);border-radius:12px;padding:13px 18px;cursor:pointer;font-size:13.5px;color:var(--muted);transition:all .2s;line-height:1.4;user-select:none;touch-action:manipulation}
+.opt-label::before{content:'';width:16px;height:16px;min-width:16px;border:1.5px solid rgba(201,168,76,0.25);border-radius:50%;transition:all .2s;flex-shrink:0}
+.opt input[type="checkbox"]+.opt-label::before{border-radius:4px}
+.opt-label:hover,.opt-label:active{border-color:rgba(201,168,76,0.4);color:var(--text);background:rgba(30,30,38,0.95)}
+.opt input:checked+.opt-label{background:rgba(201,168,76,0.08);border-color:var(--gold);color:var(--text)}
+.opt input:checked+.opt-label::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,0.18)}
+
+/* NAV */
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding-top:28px;border-top:1px solid rgba(201,168,76,0.1)}
+.btn{display:inline-flex;align-items:center;gap:9px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;border:none;border-radius:12px;padding:15px 28px;cursor:pointer;transition:all .2s;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn-bk{background:transparent;border:1px solid rgba(201,168,76,0.2);color:var(--muted)}
+.btn-bk:hover,.btn-bk:active{border-color:var(--gold);color:var(--text)}
+.btn-nx{background:linear-gradient(135deg,var(--gold) 0%,var(--gold-lt) 100%);color:#080608;box-shadow:0 4px 20px rgba(201,168,76,0.3)}
+.btn-nx:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(201,168,76,0.4)}
+.btn-nx:active{transform:translateY(1px);box-shadow:0 2px 10px rgba(201,168,76,0.2)}
+.nav-info{text-align:center}
+.nav-frac{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600;color:var(--text)}
+.nav-frac span{color:var(--gold)}
+.nav-lbl{font-size:10px;color:var(--muted2);letter-spacing:2px;text-transform:uppercase}
+
+/* INTRO */
+.intro{text-align:center;padding:72px 52px}
+.diamond{display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;margin:0 auto 36px;position:relative}
+.diamond::before{content:'';position:absolute;inset:0;background:var(--gold-dim);border:1px solid var(--border);transform:rotate(45deg);border-radius:12px;box-shadow:0 0 40px rgba(201,168,76,0.15)}
+.diamond-inner{font-size:26px;position:relative;z-index:1;animation:fl 4s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.intro-title{font-family:'Cormorant Garamond',serif;font-size:clamp(32px,6vw,52px);font-weight:700;line-height:1.1;margin-bottom:20px}
+.intro-title em{color:var(--gold);font-style:italic}
+.intro-sub{font-size:15px;color:var(--muted);line-height:1.8;max-width:480px;margin:0 auto 44px}
+.tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:48px}
+.tag{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);border:1px solid var(--border);padding:7px 16px;border-radius:99px;background:var(--gold-dim)}
+
+/* SUCCESS */
+.success{text-align:center;padding:88px 52px;display:none}
+.s-icon{width:80px;height:80px;margin:0 auto 32px;border:1px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;color:var(--gold)}
+.s-title{font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:700;margin-bottom:16px}
+.s-sub{font-size:15px;color:var(--muted);line-height:1.85;max-width:440px;margin:0 auto 32px}
+.s-detail{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);border-top:1px solid var(--border);padding-top:28px}
+
+/* BADGE */
+.badge{position:fixed;bottom:24px;right:24px;background:var(--dark2);border:1px solid var(--border);border-radius:99px;padding:10px 18px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;z-index:100;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s;pointer-events:none}
+.badge.show{opacity:1;transform:translateY(0)}
+.bdot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:bk 1.8s ease infinite}
+@keyframes bk{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* PAUSE */
+.pause{position:fixed;inset:0;z-index:500;background:var(--dark);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 24px;opacity:0;pointer-events:none;transition:opacity .35s}
+.pause.on{opacity:1;pointer-events:all}
+.pause::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(201,168,76,0.06) 0%,transparent 70%);pointer-events:none}
+.pe-wrap{position:relative;width:120px;height:120px;margin:0 auto 36px;perspective:600px}
+.pe-ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(201,168,76,0.25);animation:rs 8s linear infinite}
+@keyframes rs{from{transform:rotateY(0deg) rotateX(20deg)}to{transform:rotateY(360deg) rotateX(20deg)}}
+.pe{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:52px;animation:ef3 3s ease-in-out infinite;filter:drop-shadow(0 8px 24px rgba(201,168,76,0.3));z-index:1}
+@keyframes ef3{0%,100%{transform:translateY(0) rotateY(0deg)}25%{transform:translateY(-8px) rotateY(12deg)}75%{transform:translateY(-10px) rotateY(-10deg)}}
+.pe-glow{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:40px;height:6px;background:radial-gradient(ellipse,rgba(201,168,76,0.35) 0%,transparent 70%);border-radius:50%;animation:gp 3s ease-in-out infinite}
+@keyframes gp{0%,100%{opacity:.6;transform:translateX(-50%) scaleX(1)}50%{opacity:.2;transform:translateX(-50%) scaleX(.7)}}
+.p-step{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+.p-title{font-family:'Cormorant Garamond',serif;font-size:clamp(28px,5vw,44px);font-weight:600;line-height:1.15;margin-bottom:12px}
+.p-title em{color:var(--gold);font-style:italic}
+.p-sub{font-size:14px;color:var(--muted);line-height:1.7;max-width:400px;margin:0 auto 36px}
+.p-bar-wrap{width:220px;margin:0 auto 24px}
+.p-bar-track{height:2px;background:rgba(201,168,76,0.12);border-radius:99px;overflow:hidden}
+.p-bar-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-lt));border-radius:99px;transform-origin:left}
+.p-bar-fill.run{animation:shrk 4s linear forwards}
+@keyframes shrk{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.p-bar-lbl{font-size:11px;color:var(--muted2);letter-spacing:2px;text-transform:uppercase;margin-top:8px}
+.p-skip{background:transparent;border:1px solid var(--border);border-radius:99px;padding:10px 24px;font-family:'Outfit',sans-serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);cursor:pointer;transition:all .2s;touch-action:manipulation}
+.p-skip:hover{border-color:var(--gold);color:var(--text)}
+
+/* MOBILE */
+@media(max-width:600px){
+  .card{padding:26px 18px 32px}
+  .intro{padding:44px 18px 36px}
+  .opts.grid2{grid-template-columns:1fr}
+  .topbar{padding:16px 0 0;margin-bottom:20px}
+  .lbls{display:none}
+  .nav{margin-top:28px;padding-top:22px}
+  .nav-info{display:none}
+  .btn{padding:16px 22px;font-size:12px;min-height:54px;touch-action:manipulation}
+  .btn-nx{flex:1;justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<div class="bg">
+  <div class="bg-g1"></div>
+  <div class="bg-g2"></div>
+  <div class="bg-grid"></div>
+</div>
+
+<div class="pause" id="P">
+  <div class="pe-wrap">
+    <div class="pe-ring"></div>
+    <div class="pe" id="PE">🏆</div>
+    <div class="pe-glow"></div>
+  </div>
+  <div class="p-step" id="PS"></div>
+  <h2 class="p-title" id="PT"></h2>
+  <p class="p-sub" id="PB"></p>
+  <div class="p-bar-wrap">
+    <div class="p-bar-track"><div class="p-bar-fill" id="PF"></div></div>
+    <div class="p-bar-lbl">Continuando em instantes...</div>
+  </div>
+  <button class="p-skip" id="PSK">Continuar agora →</button>
+</div>
+
+<div class="badge" id="badge"><span class="bdot"></span> Salvando...</div>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand"><div class="brand-icon">✦</div> Carlos Castelli</div>
+    <div class="step-badge" id="SB">Etapa 1 / 5</div>
+  </div>
+  <div class="prog" id="PROG">
+    <div class="bar-wrap"><div class="bar-fill" id="LB"></div></div>
+    <div class="dots">
+      <div class="dot" id="d0"></div><div class="dot" id="d1"></div>
+      <div class="dot" id="d2"></div><div class="dot" id="d3"></div>
+      <div class="dot" id="d4"></div>
+    </div>
+    <div class="lbls">
+      <div class="lbl" id="l0">Trajetória</div><div class="lbl" id="l1">Produto</div>
+      <div class="lbl" id="l2">Presença</div><div class="lbl" id="l3">Objetivos</div>
+      <div class="lbl" id="l4">Contexto</div>
+    </div>
+  </div>
+  <div class="vp" id="VP">
+
+    <div class="card intro" id="C-intro">
+      <div class="diamond"><span class="diamond-inner">◆</span></div>
+      <h1 class="intro-title">Vamos entender o seu <em>momento</em></h1>
+      <p class="intro-sub">Este diagnóstico vai guiar nossa conversa. Responda com sinceridade — não existe certo ou errado. Quanto mais direto você for, melhor posso te ajudar.</p>
+      <div class="tags">
+        <span class="tag">32 perguntas</span>
+        <span class="tag">5 etapas</span>
+        <span class="tag">~8 minutos</span>
+      </div>
+      <div style="display:flex;justify-content:center">
+        <button class="btn btn-nx" id="startBtn">
+          Começar diagnóstico
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="C0">
+      <div class="card-eyebrow">
+        <span class="eyebrow-num">01</span>
+        <span class="eyebrow-title">Trajetória e autoridade</span>
+        <span class="eyebrow-line"></span>
+      </div>
+      <h2 class="card-title">Sua história e <em>referência</em></h2>
+      <p class="card-subtitle">Queremos entender quem você é antes de falar em produtos.</p>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">1.</span><span>Há quanto tempo você atua na área de beleza?<span class="q-req">*</span></span></div>
+        <div class="q-hint">Incluindo o tempo no Carlos Castelli e qualquer experiência anterior.</div>
+        <input class="q-input" type="text" name="tempo_atuacao" placeholder="Ex: 32 anos">
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">2.</span><span>Em quais técnicas você se considera referência?<span class="q-req">*</span></span></div>
+        <div class="q-hint">Selecione todas que se aplicam.</div>
+        <div class="opts grid2">
+          <label class="opt"><input type="checkbox" name="especialidade" value="Coloração e mechas"><span class="opt-label">Coloração e mechas</span></label>
+          <label class="opt"><input type="checkbox" name="especialidade" value="Corte feminino"><span class="opt-label">Corte feminino</span></label>
+          <label class="opt"><input type="checkbox" name="especialidade" value="Tratamentos capilares"><span class="opt-label">Tratamentos capilares</span></label>
+          <label class="opt"><input type="checkbox" name="especialidade" value="Penteados e noivas"><span class="opt-label">Penteados e noivas</span></label>
+          <label class="opt"><input type="checkbox" name="especialidade" value="Gestão de salão"><span class="opt-label">Gestão de salão</span></label>
+          <label class="opt"><input type="checkbox" name="especialidade" value="Formação de profissionais"><span class="opt-label">Formação de profissionais</span></label>
+          <label class="opt"><input type="checkbox" name="especialidade" value="Outro"><span class="opt-label">Outro</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">3.</span><span>Já deu aula, workshop, treinamento ou mentoria?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="exp_ensino" value="Sim, com frequência"><span class="opt-label">Sim, faço isso com frequência</span></label>
+          <label class="opt"><input type="radio" name="exp_ensino" value="Sim, esporadicamente"><span class="opt-label">Sim, mas de forma esporádica</span></label>
+          <label class="opt"><input type="radio" name="exp_ensino" value="Nunca"><span class="opt-label">Nunca formalmente, mas já ensinei de maneira informal</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">4.</span><span>Outros profissionais já te procuraram pedindo orientação ou conselho?<span class="q-req">*</span></span></div>
+        <div class="opts grid2">
+          <label class="opt"><input type="radio" name="procurado" value="Sim, regularmente"><span class="opt-label">Sim, com frequência</span></label>
+          <label class="opt"><input type="radio" name="procurado" value="Sim, às vezes"><span class="opt-label">Sim, às vezes</span></label>
+          <label class="opt"><input type="radio" name="procurado" value="Raramente"><span class="opt-label">Raramente</span></label>
+          <label class="opt"><input type="radio" name="procurado" value="Não"><span class="opt-label">Não</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">5.</span><span>Quando outros profissionais te procuram, qual é o assunto mais comum?<span class="q-req">*</span></span></div>
+        <textarea class="q-input" name="assunto_mais_comum" placeholder="Ex: Técnicas de colorimetria, como precificar, como atender noivas..."></textarea>
+      </div>
+      <div class="nav">
+        <button class="btn btn-bk" id="BK0" style="visibility:hidden"><svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7 7-7-7 7-7"/></svg> Voltar</button>
+        <div class="nav-info"><div class="nav-frac"><span>1</span> / 5</div><div class="nav-lbl">Etapas</div></div>
+        <button class="btn btn-nx" id="NX0">Próxima etapa <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="C1">
+      <div class="card-eyebrow">
+        <span class="eyebrow-num">02</span>
+        <span class="eyebrow-title">O produto digital</span>
+        <span class="eyebrow-line"></span>
+      </div>
+      <h2 class="card-title">O que você quer <em>criar</em></h2>
+      <p class="card-subtitle">Vamos entender o produto que você imagina lançar.</p>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">6.</span><span>O que te motivou a pensar em criar um produto digital agora?<span class="q-req">*</span></span></div>
+        <div class="q-hint">Seja direto, essa resposta é muito importante para a estratégia.</div>
+        <textarea class="q-input" name="motivacao" placeholder="Ex: Quero ter uma renda além do salão, quero ensinar o que aprendi em 30 anos..."></textarea>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">7.</span><span>Você já tem alguma ideia do tema central do produto?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="tema_definido" value="Sim, tema claro"><span class="opt-label">Sim, já tenho um tema bem definido</span></label>
+          <label class="opt"><input type="radio" name="tema_definido" value="Tenho ideia mas inseguro"><span class="opt-label">Tenho uma ideia mas não sei se é boa</span></label>
+          <label class="opt"><input type="radio" name="tema_definido" value="Algumas opções"><span class="opt-label">Tenho algumas opções e não sei qual escolher</span></label>
+          <label class="opt"><input type="radio" name="tema_definido" value="Sem ideia"><span class="opt-label">Ainda não tenho ideia</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">8.</span><span>Se tiver alguma ideia de tema, descreva aqui.<span class="q-req">*</span></span></div>
+        <div class="q-hint">Se não tiver, escreva "sem ideia", tudo bem.</div>
+        <textarea class="q-input" name="ideia_tema" placeholder="Ex: Um curso completo de colorimetria, técnicas de luzes e mechas..."></textarea>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">9.</span><span>Qual formato você imagina para esse produto?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="formato" value="Curso gravado"><span class="opt-label">Curso gravado (videoaulas no seu ritmo)</span></label>
+          <label class="opt"><input type="radio" name="formato" value="Mentoria ao vivo"><span class="opt-label">Mentoria ou aulas ao vivo</span></label>
+          <label class="opt"><input type="radio" name="formato" value="Workshop presencial"><span class="opt-label">Workshop presencial</span></label>
+          <label class="opt"><input type="radio" name="formato" value="Comunidade"><span class="opt-label">Grupo ou comunidade exclusiva</span></label>
+          <label class="opt"><input type="radio" name="formato" value="Sem ideia"><span class="opt-label">Sem ideia definida</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">10.</span><span>Para quem seria esse produto?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="publico_alvo" value="Iniciantes na área"><span class="opt-label">Profissionais iniciantes (menos de 2 anos)</span></label>
+          <label class="opt"><input type="radio" name="publico_alvo" value="Profissionais intermediários"><span class="opt-label">Profissionais que já atuam mas querem evoluir</span></label>
+          <label class="opt"><input type="radio" name="publico_alvo" value="Profissionais experientes"><span class="opt-label">Profissionais experientes buscando especialização</span></label>
+          <label class="opt"><input type="radio" name="publico_alvo" value="Donos de salão"><span class="opt-label">Donos ou gestores de salão</span></label>
+          <label class="opt"><input type="radio" name="publico_alvo" value="Não sei ainda"><span class="opt-label">Ainda não sei</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">11.</span><span>Já pensou em algum valor para cobrar por esse produto?<span class="q-req">*</span></span></div>
+        <div class="opts grid2">
+          <label class="opt"><input type="radio" name="preco" value="Até R$197"><span class="opt-label">Até R$ 197</span></label>
+          <label class="opt"><input type="radio" name="preco" value="R$197 a R$497"><span class="opt-label">R$ 197 a R$ 497</span></label>
+          <label class="opt"><input type="radio" name="preco" value="R$497 a R$997"><span class="opt-label">R$ 497 a R$ 997</span></label>
+          <label class="opt"><input type="radio" name="preco" value="Acima de R$997"><span class="opt-label">Acima de R$ 997</span></label>
+          <label class="opt"><input type="radio" name="preco" value="Sem ideia"><span class="opt-label">Sem ideia ainda</span></label>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="btn btn-bk" id="BK1"><svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7 7-7-7 7-7"/></svg> Voltar</button>
+        <div class="nav-info"><div class="nav-frac"><span>2</span> / 5</div><div class="nav-lbl">Etapas</div></div>
+        <button class="btn btn-nx" id="NX1">Próxima etapa <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="C2">
+      <div class="card-eyebrow">
+        <span class="eyebrow-num">03</span>
+        <span class="eyebrow-title">Presença digital e audiência</span>
+        <span class="eyebrow-line"></span>
+      </div>
+      <h2 class="card-title">Sua presença <em>online</em></h2>
+      <p class="card-subtitle">Vamos entender onde você está no digital e o que já construiu.</p>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">12.</span><span>Você tem seguidores no Instagram que são profissionais da área?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="audiencia_profissional" value="Sim, grande parte"><span class="opt-label">Sim, grande parte da minha audiência é profissional</span></label>
+          <label class="opt"><input type="radio" name="audiencia_profissional" value="Sim, uma parte"><span class="opt-label">Sim, uma parte, mas a maioria é cliente final</span></label>
+          <label class="opt"><input type="radio" name="audiencia_profissional" value="Poucos"><span class="opt-label">Poucos, quase nenhum profissional me segue</span></label>
+          <label class="opt"><input type="radio" name="audiencia_profissional" value="Não sei"><span class="opt-label">Não sei ao certo</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">13.</span><span>Você já produz algum conteúdo voltado para profissionais?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="conteudo_pro" value="Sim, regularmente"><span class="opt-label">Sim, regularmente</span></label>
+          <label class="opt"><input type="radio" name="conteudo_pro" value="Às vezes"><span class="opt-label">Às vezes, mas sem estratégia</span></label>
+          <label class="opt"><input type="radio" name="conteudo_pro" value="Não"><span class="opt-label">Não, meu conteúdo é todo para cliente final</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">14.</span><span>Você tem facilidade ou disposição para aparecer na câmera?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="camera" value="Sim, tranquilo"><span class="opt-label">Sim, me sinto à vontade</span></label>
+          <label class="opt"><input type="radio" name="camera" value="Sim, mas preciso de apoio"><span class="opt-label">Sim, mas precisaria de orientação</span></label>
+          <label class="opt"><input type="radio" name="camera" value="Prefiro evitar"><span class="opt-label">Prefiro evitar ao máximo</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">15.</span><span>Já investiu em anúncios pagos (Instagram Ads, Facebook Ads ou Google)?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="trafego_pago" value="Sim, regularmente"><span class="opt-label">Sim, uso com regularidade</span></label>
+          <label class="opt"><input type="radio" name="trafego_pago" value="Já tentei"><span class="opt-label">Já tentei, mas parei</span></label>
+          <label class="opt"><input type="radio" name="trafego_pago" value="Nunca"><span class="opt-label">Nunca</span></label>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="btn btn-bk" id="BK2"><svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7 7-7-7 7-7"/></svg> Voltar</button>
+        <div class="nav-info"><div class="nav-frac"><span>3</span> / 5</div><div class="nav-lbl">Etapas</div></div>
+        <button class="btn btn-nx" id="NX2">Próxima etapa <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="C3">
+      <div class="card-eyebrow">
+        <span class="eyebrow-num">04</span>
+        <span class="eyebrow-title">Objetivos e investimento</span>
+        <span class="eyebrow-line"></span>
+      </div>
+      <h2 class="card-title">Suas metas e <em>visão</em></h2>
+      <p class="card-subtitle">O que você espera alcançar e como pensa em investir.</p>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">16.</span><span>O que seria um sucesso real para você nos primeiros 6 meses com o produto no ar?<span class="q-req">*</span></span></div>
+        <textarea class="q-input" name="sucesso_6meses" placeholder="Ex: Vender 50 alunos, faturar R$20k, construir autoridade nacional..."></textarea>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">17.</span><span>Qual meta de faturamento digital você imagina para o primeiro ano?<span class="q-req">*</span></span></div>
+        <div class="opts grid2">
+          <label class="opt"><input type="radio" name="meta_fat" value="Até R$3k/mês"><span class="opt-label">Até R$ 3k/mês</span></label>
+          <label class="opt"><input type="radio" name="meta_fat" value="R$3k a R$10k/mês"><span class="opt-label">R$ 3k a R$ 10k/mês</span></label>
+          <label class="opt"><input type="radio" name="meta_fat" value="R$10k a R$30k/mês"><span class="opt-label">R$ 10k a R$ 30k/mês</span></label>
+          <label class="opt"><input type="radio" name="meta_fat" value="Acima de R$30k/mês"><span class="opt-label">Acima de R$ 30k/mês</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">18.</span><span>Em quanto tempo você quer lançar?<span class="q-req">*</span></span></div>
+        <div class="opts grid2">
+          <label class="opt"><input type="radio" name="prazo" value="1 mês"><span class="opt-label">1 mês</span></label>
+          <label class="opt"><input type="radio" name="prazo" value="2 a 3 meses"><span class="opt-label">2 a 3 meses</span></label>
+          <label class="opt"><input type="radio" name="prazo" value="3 a 6 meses"><span class="opt-label">3 a 6 meses</span></label>
+          <label class="opt"><input type="radio" name="prazo" value="Sem prazo"><span class="opt-label">Sem prazo definido</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">19.</span><span>Como você costuma tomar decisões de investimento no seu negócio?</span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="decisao_investimento" value="Analiso retorno esperado"><span class="opt-label">Analiso o retorno esperado antes de decidir</span></label>
+          <label class="opt"><input type="radio" name="decisao_investimento" value="Resultado primeiro"><span class="opt-label">Preciso ver resultado antes de investir mais</span></label>
+          <label class="opt"><input type="radio" name="decisao_investimento" value="Conforme o caixa"><span class="opt-label">Invisto conforme o caixa permite no momento</span></label>
+          <label class="opt"><input type="radio" name="decisao_investimento" value="Estruturo bem desde o inicio"><span class="opt-label">Prefiro estruturar bem desde o início, mesmo que custe mais</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">20.</span><span>Quando investe em algo para o negócio, qual é a sua postura?</span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="postura_investimento" value="Comeco pequeno e escalo"><span class="opt-label">Prefiro começar pequeno e escalar conforme os resultados</span></label>
+          <label class="opt"><input type="radio" name="postura_investimento" value="Entro com tudo"><span class="opt-label">Prefiro entrar com tudo desde o início para ter resultado mais rápido</span></label>
+          <label class="opt"><input type="radio" name="postura_investimento" value="Depende do que esta em jogo"><span class="opt-label">Depende do que está em jogo e do quanto confio em quem está do lado</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">21.</span><span>Você já investiu em cursos, mentorias ou capacitação ao longo da carreira?</span></div>
+        <div class="q-hint">Pense em valores acumulados ao longo do tempo, não mensalmente.</div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="investimento_capacitacao" value="Menos de R$2k"><span class="opt-label">Pouco, menos de R$ 2.000 no total</span></label>
+          <label class="opt"><input type="radio" name="investimento_capacitacao" value="R$2k a R$10k"><span class="opt-label">Entre R$ 2.000 e R$ 10.000</span></label>
+          <label class="opt"><input type="radio" name="investimento_capacitacao" value="R$10k a R$30k"><span class="opt-label">Entre R$ 10.000 e R$ 30.000</span></label>
+          <label class="opt"><input type="radio" name="investimento_capacitacao" value="Acima de R$30k"><span class="opt-label">Acima de R$ 30.000</span></label>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="btn btn-bk" id="BK3"><svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7 7-7-7 7-7"/></svg> Voltar</button>
+        <div class="nav-info"><div class="nav-frac"><span>4</span> / 5</div><div class="nav-lbl">Etapas</div></div>
+        <button class="btn btn-nx" id="NX3">Próxima etapa <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="C4">
+      <div class="card-eyebrow">
+        <span class="eyebrow-num">05</span>
+        <span class="eyebrow-title">Contexto e desafios</span>
+        <span class="eyebrow-line"></span>
+      </div>
+      <h2 class="card-title">O que está <em>impedindo</em> você</h2>
+      <p class="card-subtitle">A etapa final. Quanto mais honesto, melhor podemos te ajudar.</p>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">22.</span><span>Qual é o maior obstáculo que você enxerga hoje para tirar esse produto do papel?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="obstaculo" value="Falta de tempo"><span class="opt-label">Falta de tempo, o salão toma tudo</span></label>
+          <label class="opt"><input type="radio" name="obstaculo" value="Não sei o que ensinar"><span class="opt-label">Não sei exatamente o que ensinar ou como estruturar</span></label>
+          <label class="opt"><input type="radio" name="obstaculo" value="Medo de aparecer"><span class="opt-label">Insegurança de aparecer ou ser julgado</span></label>
+          <label class="opt"><input type="radio" name="obstaculo" value="Medo de não vender"><span class="opt-label">Medo de investir e não ter retorno</span></label>
+          <label class="opt"><input type="radio" name="obstaculo" value="Não sei por onde começar"><span class="opt-label">Não sei por onde começar no digital</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">23.</span><span>Já trabalhou com alguma agência ou profissional de marketing antes?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="exp_agencia" value="Sim, boa experiência"><span class="opt-label">Sim, foi uma boa experiência</span></label>
+          <label class="opt"><input type="radio" name="exp_agencia" value="Sim, decepcionante"><span class="opt-label">Sim, mas fui decepcionado</span></label>
+          <label class="opt"><input type="radio" name="exp_agencia" value="Nunca"><span class="opt-label">Nunca trabalhei com ninguém da área</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">24.</span><span>Quantas horas por semana você consegue dedicar ao projeto digital?<span class="q-req">*</span></span></div>
+        <div class="q-hint">Seja realista. Isso define como estruturamos o trabalho.</div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="disponibilidade_semanal" value="Menos de 2h"><span class="opt-label">Menos de 2h, minha agenda é muito apertada</span></label>
+          <label class="opt"><input type="radio" name="disponibilidade_semanal" value="2 a 5h"><span class="opt-label">2 a 5h por semana</span></label>
+          <label class="opt"><input type="radio" name="disponibilidade_semanal" value="5 a 10h"><span class="opt-label">5 a 10h por semana</span></label>
+          <label class="opt"><input type="radio" name="disponibilidade_semanal" value="Mais de 10h"><span class="opt-label">Mais de 10h, consigo me dedicar bastante</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">25.</span><span>Essa decisão de investir no digital é sua ou envolve outra pessoa?<span class="q-req">*</span></span></div>
+        <div class="opts grid2">
+          <label class="opt"><input type="radio" name="decisao" value="Só minha"><span class="opt-label">Só minha</span></label>
+          <label class="opt"><input type="radio" name="decisao" value="Cônjuge/família"><span class="opt-label">Cônjuge ou família</span></label>
+          <label class="opt"><input type="radio" name="decisao" value="Sócio"><span class="opt-label">Sócio</span></label>
+          <label class="opt"><input type="radio" name="decisao" value="Outra pessoa"><span class="opt-label">Outra pessoa</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">26.</span><span>Você já comprou algum curso ou produto digital online?<span class="q-req">*</span></span></div>
+        <div class="opts grid2">
+          <label class="opt"><input type="radio" name="comprou_curso" value="Sim, vários"><span class="opt-label">Sim, vários</span></label>
+          <label class="opt"><input type="radio" name="comprou_curso" value="Sim, alguns"><span class="opt-label">Sim, alguns</span></label>
+          <label class="opt"><input type="radio" name="comprou_curso" value="Só um"><span class="opt-label">Só um</span></label>
+          <label class="opt"><input type="radio" name="comprou_curso" value="Nunca"><span class="opt-label">Nunca</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">27.</span><span>Já comprou algum curso online relacionado à área de beleza ou cabelo?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="comprou_curso_similar" value="Sim, vários"><span class="opt-label">Sim, já comprei vários do segmento</span></label>
+          <label class="opt"><input type="radio" name="comprou_curso_similar" value="Sim, um ou dois"><span class="opt-label">Sim, um ou dois</span></label>
+          <label class="opt"><input type="radio" name="comprou_curso_similar" value="Nunca"><span class="opt-label">Nunca comprei nenhum da área</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">28.</span><span>Como você imagina a marca do seu produto?<span class="q-req">*</span></span></div>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="marca_produto" value="Carlos Castelli"><span class="opt-label">Quero usar meu nome, Carlos Castelli já é minha marca</span></label>
+          <label class="opt"><input type="radio" name="marca_produto" value="Marca nova"><span class="opt-label">Quero criar uma marca nova e separada</span></label>
+          <label class="opt"><input type="radio" name="marca_produto" value="Ainda não pensei"><span class="opt-label">Ainda não pensei nisso</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">29.</span><span>Por que agora? O que mudou ou aconteceu que te fez buscar isso neste momento?<span class="q-req">*</span></span></div>
+        <div class="q-hint">Não existe resposta errada, queremos entender o gatilho real.</div>
+        <textarea class="q-input" name="gatilho_agora" placeholder="Ex: Completei 30 anos de carreira e sinto que tenho muito a passar, vi um colega lançar um curso..."></textarea>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">30.</span><span>Cite até 3 pessoas ou marcas do mundo da beleza que você admira ou considera referência.<span class="q-req">*</span></span></div>
+        <div class="q-hint">Coloque o @ do Instagram e, se quiser, por que admira.</div>
+        <textarea class="q-input" name="referencias_nicho" placeholder="1. @&#10;2. @&#10;3. @"></textarea>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">31.</span><span>Cite até 3 pessoas ou marcas de outros nichos que te inspiram.</span></div>
+        <div class="q-hint">Pode ser qualquer área: negócios, esporte, moda, entretenimento. O que te atrai nelas?</div>
+        <textarea class="q-input" name="referencias_fora_nicho" placeholder="1. @&#10;2. @&#10;3. @"></textarea>
+      </div>
+
+      <div class="question">
+        <div class="q-label"><span class="q-num">32.</span><span>Tem algo mais que queira que eu saiba antes da nossa conversa?</span></div>
+        <div class="q-hint">Campo livre, opcional.</div>
+        <textarea class="q-input" name="observacoes" placeholder="Fique à vontade..."></textarea>
+      </div>
+      <div class="nav">
+        <button class="btn btn-bk" id="BK4"><svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7 7-7-7 7-7"/></svg> Voltar</button>
+        <div class="nav-info"><div class="nav-frac"><span>5</span> / 5</div><div class="nav-lbl">Etapas</div></div>
+        <button class="btn btn-nx" id="NX4">Enviar diagnóstico <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+
+    <div class="card success" id="C-ok">
+      <div class="s-icon">✦</div>
+      <h2 class="s-title">Diagnóstico enviado</h2>
+      <p class="s-sub">Recebi suas respostas com sucesso. Nos vemos em breve para transformar tudo isso em uma estratégia real para o seu lançamento.</p>
+      <div class="s-detail">Carlos Castelli · Diagnóstico Estratégico</div>
+    </div>
+
+  </div><!-- /vp -->
+</div><!-- /app -->
+
+<script>
+// ── STATE ──
+let step = -1;
+let animating = false;
+let pauseTimer = null;
+const TOTAL = 5;
+
+const PAUSES = [
+  {e:'🏆', s:'Etapa 02 de 05', t:'O que você quer <em>criar</em>',     b:'Agora vamos falar sobre o produto digital. Qual ideia está na sua cabeça?'},
+  {e:'📱', s:'Etapa 03 de 05', t:'Sua presença <em>online</em>',        b:'Onde você já está no digital — e o que ainda falta construir.'},
+  {e:'🎯', s:'Etapa 04 de 05', t:'Metas e <em>visão</em>',              b:'O que você espera alcançar, em quanto tempo e como pretende investir.'},
+  {e:'🔓', s:'Etapa 05 de 05', t:'O que está <em>impedindo</em> você',  b:'A última etapa. Quanto mais honesto você for, melhor a estratégia que vamos montar juntos.'}
+];
+
+// ── HELPERS ──
+function card(id)  { return document.getElementById(id); }
+function show(el)  { el.classList.remove('hidden'); }
+function hide(el)  { el.classList.add('hidden'); }
+
+function updateProgress(n) {
+  document.getElementById('SB').textContent = 'Etapa ' + (n + 1) + ' / 5';
+  document.getElementById('LB').style.width = Math.round((n + 1) / TOTAL * 100) + '%';
+  for (var i = 0; i < TOTAL; i++) {
+    document.getElementById('d' + i).className = 'dot' + (i < n ? ' done' : i === n ? ' active' : '');
+    document.getElementById('l' + i).className = 'lbl' + (i < n ? ' done' : i === n ? ' active' : '');
+  }
+}
+
+function flashBadge() {
+  var b = document.getElementById('badge');
+  b.classList.add('show');
+  setTimeout(function() { b.classList.remove('show'); }, 2000);
+}
+
+// ── CARD TRANSITION ──
+function doTransition(fromEl, toEl, dir) {
+  animating = true;
+  var exitCls  = dir === 'f' ? 'xf' : 'xb';
+  var enterCls = dir === 'f' ? 'ef' : 'eb';
+  fromEl.classList.add(exitCls);
+  setTimeout(function() {
+    hide(fromEl);
+    fromEl.classList.remove(exitCls);
+    show(toEl);
+    toEl.classList.add(enterCls);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(function() {
+      toEl.classList.remove(enterCls);
+      animating = false;
+    }, 520);
+  }, 480);
+}
+
+// ── PAUSE SCREEN ──
+function showPause(idx, onDone) {
+  var d = PAUSES[idx];
+  document.getElementById('PE').textContent = d.e;
+  document.getElementById('PS').textContent = d.s;
+  document.getElementById('PT').innerHTML   = d.t;
+  document.getElementById('PB').textContent = d.b;
+  var pf = document.getElementById('PF');
+  pf.classList.remove('run');
+  pf.style.animation = 'none';
+  void pf.offsetWidth;
+  document.getElementById('P').classList.add('on');
+  setTimeout(function() { pf.style.animation = ''; pf.classList.add('run'); }, 60);
+  if (pauseTimer) clearTimeout(pauseTimer);
+  pauseTimer = setTimeout(function() { hidePause(onDone); }, 4200);
+  document.getElementById('PSK').onclick = function() {
+    clearTimeout(pauseTimer);
+    hidePause(onDone);
+  };
+}
+
+function hidePause(onDone) {
+  document.getElementById('P').classList.remove('on');
+  setTimeout(onDone, 360);
+}
+
+// ── NAVIGATION ──
+function goToStep(n) {
+  // Going forward
+  if (n > step) {
+    var fromEl = card('C' + step);
+    var fromStep = step;
+    step = n;
+    updateProgress(step);
+    showPause(fromStep, function() {
+      doTransition(fromEl, card('C' + n), 'f');
+    });
+  }
+  // Going backward
+  else {
+    var fromEl2 = card('C' + step);
+    step = n;
+    updateProgress(step);
+    doTransition(fromEl2, card('C' + n), 'b');
+  }
+}
+
+function startQuiz() {
+  if (animating) return;
+  document.getElementById('PROG').style.display = 'block';
+  document.getElementById('SB').style.display   = 'block';
+  step = 0;
+  updateProgress(0);
+  doTransition(card('C-intro'), card('C0'), 'f');
+}
+
+function collectAnswers() {
+  var data = {};
+  // Text inputs and textareas
+  var inputs = document.querySelectorAll('.q-input');
+  inputs.forEach(function(el) {
+    if (el.name && el.value.trim()) {
+      data[el.name] = el.value.trim();
+    }
+  });
+  // Radio buttons
+  var radios = document.querySelectorAll('input[type="radio"]:checked');
+  radios.forEach(function(el) {
+    if (el.name) data[el.name] = el.value;
+  });
+  // Checkboxes
+  var checkboxNames = {};
+  document.querySelectorAll('input[type="checkbox"]').forEach(function(el) {
+    if (el.name) checkboxNames[el.name] = true;
+  });
+  Object.keys(checkboxNames).forEach(function(name) {
+    var checked = [];
+    document.querySelectorAll('input[type="checkbox"][name="' + name + '"]:checked').forEach(function(el) {
+      checked.push(el.value);
+    });
+    if (checked.length) data[name] = checked.join(', ');
+  });
+  return data;
+}
+
+function submitQuiz() {
+  if (animating) return;
+  animating = true;
+
+  document.getElementById('LB').style.width = '100%';
+
+  var answers = collectAnswers();
+  answers['_subject'] = 'Diagnóstico Estratégico — Carlos Castelli';
+
+  fetch('https://formspree.io/f/xrevjzld', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify(answers)
+  })
+  .catch(function() {})
+  .finally(function() {
+    document.getElementById('PROG').style.display = 'none';
+    document.getElementById('SB').style.display   = 'none';
+    var last = card('C' + step);
+    var ok   = card('C-ok');
+    ok.style.display = 'block';
+    doTransition(last, ok, 'f');
+  });
+}
+
+// ── BIND BUTTONS ──
+// Start
+document.getElementById('startBtn').addEventListener('click', function() {
+  startQuiz();
+});
+
+// Step buttons
+for (var i = 0; i < TOTAL; i++) {
+  (function(idx) {
+    var nxEl = document.getElementById('NX' + idx);
+    var bkEl = document.getElementById('BK' + idx);
+
+    nxEl.addEventListener('click', function() {
+      if (animating) return;
+      if (idx === TOTAL - 1) {
+        submitQuiz();
+      } else {
+        flashBadge();
+        goToStep(idx + 1);
+      }
+    });
+
+    bkEl.addEventListener('click', function() {
+      if (animating || idx === 0) return;
+      goToStep(idx - 1);
+    });
+  })(i);
+}
+</script>
+</body>
+</html>
